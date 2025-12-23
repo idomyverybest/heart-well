@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>心井 · 树洞</title>
   <style>
     * {
@@ -47,6 +48,8 @@
       font-size: 24px;
       backdrop-filter: blur(10px);
       transition: all 0.3s ease;
+      -webkit-tap-highlight-color: transparent; /* 移除移动端点击高亮 */
+      touch-action: manipulation; /* 优化触摸响应 */
     }
 
     #mic-button:hover {
@@ -134,7 +137,7 @@
 
   <script>
 
-  // 检查浏览器是否支持 Web Speech API
+  // 检查浏览器是否支持 Web Speech I
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   
   if (!SpeechRecognition) {

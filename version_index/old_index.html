@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>心井 · 树洞</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0f0c29; /* 深色梦幻背景 */
+      color: white;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #tunnel {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      perspective: 1000px;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    }
+
+    #mic-button {
+      position: absolute;
+      bottom: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: 2px solid white;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 24px;
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+
+    #mic-button:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: translateX(-50%) scale(1.1);
+    }
+    #particle-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+
+    .message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 18px;
+      opacity: 0.7;
+      text-align: center;
+      max-width: 80%;
+    }
+    @keyframes fallAndFade {
+  0% {
+    transform: translateY(0) translateX(-50%);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(300vh) translateX(-50%);
+    opacity: 0;
+  }
+}
+
+.falling-text {
+  position: absolute;
+  left: 50%;
+  font-size: 20px;
+  text-align: center;
+  max-width: 80%;
+  color: #ffcc00;
+  white-space: pre-wrap;
+  animation: fallAndFade 8s ease-in forwards;
+  pointer-events: none; /* 防止遮挡按钮 */
+}
+.healing-symbol {
+  position: absolute;
+  bottom: -100px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 40px;
+  opacity: 0;
+  animation: riseAndGlow 6s ease-out forwards;
+  z-index: 10;
+}
+
+@keyframes riseAndGlow {
+  0% {
+    bottom: -100px;
+    opacity: 0;
+    transform: translateX(-50%) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    bottom: 30vh;
+    opacity: 0;
+    transform: translateX(-50%) scale(1.2);
+  }
+}
+  </style>
+</head>
+<body>
+  <div id="tunnel">
+    <canvas id="particle-canvas"></canvas>
+    <div class="message">对着麦克风说出你的心事<br />话语会坠入深井，化作光痕</div>
+    <div id="mic-button">🎤</div>
+  </div>
+
+  <script>
+
+  // 检查浏览器是否支持 Web Speech I
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  
+  if (!SpeechRecognition) {
+    alert("你的浏览器不支持语音识别，请使用 Chrome 或 Edge");
+  } else {
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'zh-CN';        // 设置为中文
+    recognition.continuous = false;     // 非连续识别（说一句停一下）
+    recognition.interimResults = false; // 不返回临时结果
+
+    const micButton = document.getElementById('mic-button');
+    const tunnel = document.getElementById('tunnel');
+
+    let isListening = false;
+
+    micButton.addEventListener('click', () => {
+      if (isListening) {
+        recognition.stop();
+        micButton.textContent = '🎤';
+        isListening = false;
+      } else {
+        // 清除之前的提示文字
+        document.querySelector('.message')?.remove();
+        
+        micButton.textContent = '🎙️'; // 切换图标表示正在听
+        isListening = true;
+        
+        recognition.start();
+      }
+    });
+
+    recognition.onresult = (event) => {
+  const transcript = event.results[0][0].transcript;
+  console.log('你说的是:', transcript);
+  
+  // 情绪关键词映射颜色
+  const moodColors = [
+    { words: ['累', '难过', '哭', '伤心', '压力', '烦'], color: '#6ecbff' },   // 蓝：忧郁
+    { words: ['开心', '好', '希望', '阳光', '幸福', '笑'], color: '#ff9e6d' }, // 橙：温暖
+    { words: ['孤独', '一个人', '寂寞', '没人'], color: '#b967ff' },          // 紫：孤独
+    { words: ['爱', '温柔', '平静', '安心'], color: '#88ff88' }               // 绿：治愈
+  ];
+  
+  let textColor = '#ffcc00'; // 默认黄色
+  for (const mood of moodColors) {
+    if (mood.words.some(word => transcript.includes(word))) {
+      textColor = mood.color;
+      break;
+    }
+  }
+
+  const textEl = document.createElement('div');
+  textEl.textContent = transcript;
+  textEl.classList.add('falling-text');
+  textEl.style.color = textColor;
+  
+  const randomOffset = (Math.random() - 0.5) * 100;
+  textEl.style.left = `calc(50% + ${randomOffset}px)`;
+  
+  tunnel.appendChild(textEl);
+
+  setTimeout(() => {
+    if (textEl.parentNode) textEl.parentNode.removeChild(textEl);
+  }, 8000);
+
+
+  showHealingSymbol(transcript); // ← 新增这一行！
+
+  
+  micButton.textContent = '🎤';
+  isListening = false;
+};
+
+    recognition.onerror = (event) => {
+      console.error('语音识别出错:', event.error);
+      micButton.textContent = '🎤';
+      isListening = false;
+      alert('语音识别失败，请重试（请确保已授权麦克风）');
+    };
+  }
+  // 星光粒子背景
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+class Particle {
+  constructor() {
+    this.x = Math.random() * canvas.width;
+    this.y = Math.random() * canvas.height;
+    this.size = Math.random() * 2 + 0.5;
+    this.speedX = (Math.random() - 0.5) * 0.2;
+    this.speedY = (Math.random() - 0.5) * 0.2;
+    this.opacity = Math.random() * 0.5 + 0.1;
+  }
+  update() {
+    this.x += this.speedX;
+    this.y += this.speedY;
+    if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+    if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+  }
+  draw() {
+    ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+const particles = [];
+for (let i = 0; i < 150; i++) {
+  particles.push(new Particle());
+}
+
+function animateParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let p of particles) {
+    p.update();
+    p.draw();
+  }
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+// 治愈符号库（Unicode 表情 + SVG 路径可扩展）
+const healingSymbols = {
+  sad: ['🐇', '🌙', '💧', '🕯️'],
+  happy: ['☀️', '🐦', '🌸', '🌈'],
+  lonely: ['🦉', '🪐', '☁️', '⭐'],
+  calm: ['🌿', '🐢', '🌊', '🧘']
+};
+
+function showHealingSymbol(transcript) {
+  let symbolType = 'calm'; // 默认
+  
+  if (transcript.match(/累|难过|哭|伤心|压力|烦/)) symbolType = 'sad';
+  else if (transcript.match(/开心|好|希望|阳光|幸福|笑/)) symbolType = 'happy';
+  else if (transcript.match(/孤独|一个人|寂寞|没人/)) symbolType = 'lonely';
+
+  const symbols = healingSymbols[symbolType];
+  const symbol = symbols[Math.floor(Math.random() * symbols.length)];
+
+  const el = document.createElement('div');
+  el.className = 'healing-symbol';
+  el.textContent = symbol;
+  el.style.fontSize = (30 + Math.random() * 20) + 'px'; // 随机大小
+  tunnel.appendChild(el);
+
+  // 6秒后移除
+  setTimeout(() => {
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }, 6000);
+}
+</script>
+    console.log("树洞已启动 🌌");
+  </script>
+</body>
+</html>
